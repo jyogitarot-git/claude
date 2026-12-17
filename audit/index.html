@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Jyogi.in site audit</title>
-<meta name="claude:search" content="A technical audit of the jyogi.in website, covering all 49 sitemap URLs plus assets. Lists 28 findings grouped by severity — critical, high, medium and low — each with the exact URL, the evidence found, and the fix. Includes a summary scoreboard, a per-page crawl table, a list of what already works well, and notes on how the crawl was run. Reads like an SEO and performance audit report or site health scorecard.">
+<meta name="claude:search" content="A technical audit of the jyogi.in website, covering all 49 sitemap URLs plus assets. Lists 29 findings grouped by severity — critical, high, medium and low — each with the exact URL, the evidence found, and the fix. Includes a summary scoreboard, a per-page crawl table, a list of what already works well, and notes on how the crawl was run. Reads like an SEO and performance audit report or site health scorecard.">
 <link href="https://fonts.googleapis.com/css2?family=Spectral:ital,wght@0,500;0,600;1,500&family=Public+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
   :root{
@@ -192,7 +192,7 @@
 <section aria-label="Summary">
   <div class="tiles">
     <div class="tile t-crit"><span class="n">5</span><span class="l">Critical</span><span class="s">Pages search engines cannot index correctly</span></div>
-    <div class="tile t-high"><span class="n">8</span><span class="l">High</span><span class="s">Broken references and page weight</span></div>
+    <div class="tile t-high"><span class="n">9</span><span class="l">High</span><span class="s">A dead button, broken references, page weight</span></div>
     <div class="tile t-med"><span class="n">9</span><span class="l">Medium</span><span class="s">Metadata, schema, caching, headers</span></div>
     <div class="tile t-low"><span class="n">6</span><span class="l">Low</span><span class="s">Accessibility and polish</span></div>
   </div>
@@ -200,12 +200,13 @@
     <div class="tile t-plain"><span class="n">9.1<small style="font-size:16px"> MB</small></span><span class="l">Heaviest page</span><span class="s">Images on <code>/blog/sade-sati</code>, on a phone</span></div>
     <div class="tile t-plain"><span class="n">14</span><span class="l">Hidden products</span><span class="s">Crystal pages with no crawl path and no sitemap entry</span></div>
     <div class="tile t-plain"><span class="n">28</span><span class="l">Canonicals to a redirect</span><span class="s">Of 47 live pages; 2 name the wrong article</span></div>
-    <div class="tile t-plain"><span class="n">9</span><span class="l">Broken references</span><span class="s">5 internal links, 4 images</span></div>
+    <div class="tile t-plain"><span class="n">6</span><span class="l">Broken references</span><span class="s">2 internal links, 4 images</span></div>
   </div>
 
   <div class="verdict">
     <p>The foundation is sound: HTTPS behind Cloudflare, Brotli, fast time-to-first-byte, honest 404 status codes, one <code>&lt;h1&gt;</code> per page, and a genuinely strong schema and WebP setup across the <code>/live-darshan/</code> cluster.</p>
     <p>What is costing you traffic sits in three places. <strong>Canonical and hreflang tags have copy-paste errors</strong> that tell Google to drop two articles and most likely the whole Manglik language cluster. <strong>The crystal shop is invisible</strong> — 14 of 15 product pages have no link a crawler can follow and no sitemap entry. And <strong>blog images are shipped at full resolution</strong>, up to a single 6.6&nbsp;MB PNG, which on mobile data is the difference between a visit and a bounce.</p>
+    <p>One finding is not about search at all. On nine blog pages the dark/light toggle <strong>does nothing when clicked</strong>, because a script that keys off <code>.html</code> being in the URL bails out before the theme code runs. Switching the site to extensionless URLs broke it, and it has been failing silently ever since.</p>
     <p>Fix the five critical items and you recover indexing. Fix the image pipeline and the homepage's inline JavaScript and the site becomes fast.</p>
   </div>
 </section>
@@ -274,7 +275,7 @@
 </section>
 
 <section>
-  <h2>High <span class="count">8 findings</span></h2>
+  <h2>High <span class="count">9 findings</span></h2>
   <p class="sec-note">Broken references visitors will hit, and page weight that costs rankings and conversions.</p>
 
   <article class="find">
@@ -295,15 +296,28 @@
   </article>
 
   <article class="find">
-    <div class="find-head s-high"><span class="find-id">H3</span><h3 class="find-title">Five broken internal links, two of them unreplaced placeholders</h3></div>
+    <div class="find-head s-high"><span class="find-id">H3</span><h3 class="find-title">Two internal links point at pages that were never published</h3></div>
     <div class="find-body">
       <ul>
-        <li><code>/YOUR_FACEBOOK_PAGE_URL</code> &rarr; 404. Linked from <code>/privacy</code> — a template placeholder shipped to production.</li>
-        <li><code>/your-logo.svg</code> &rarr; 404. An <code>&lt;img&gt;</code> on <code>/numerology</code>, also with no <code>alt</code>.</li>
-        <li><code>/blog/shani-mantras.html</code> &rarr; 404. Linked as "Shani Mantras guide" from all three <code>sade-sati</code> language versions.</li>
-        <li><code>/blog-index.html</code> &rarr; 404. Linked from all three <code>guru-purnima</code> versions; the real index is <code>/blog/</code>.</li>
+        <li><code>/blog/shani-mantras.html</code> &rarr; 404. Linked as "Shani Mantras guide" from all three <code>sade-sati</code> language versions, after the sentence "For all mantras, check this post".</li>
+        <li><code>/blog-index.html</code> &rarr; 404. The "Blog" breadcrumb on all three <code>guru-purnima</code> versions, and the <code>BreadcrumbList</code> JSON-LD on the same pages cites it too — so the breadcrumb rich result points at a 404. The real index is <code>/blog/</code>.</li>
       </ul>
-      <div class="fix"><b>Fix</b> Remove the two placeholders, repoint <code>/blog-index.html</code> to <code>/blog/</code>, and either publish the Shani Mantras article or drop that link from the three Sade Sati pages.</div>
+      <div class="fix"><b>Fix</b> Repoint <code>/blog-index.html</code> to <code>/blog/</code> in both the link and the JSON-LD. Point the Shani Mantras links at <code>/blog/shani-remedies-blog</code>, which carries the "Mantras &amp; Sacred Chants" section those sentences are reaching for, or publish the separate article.</div>
+      <div class="fix"><b>Corrected since first publication</b> This finding originally also listed <code>/YOUR_FACEBOOK_PAGE_URL</code> on <code>/privacy</code> and <code>/your-logo.svg</code> on <code>/numerology</code> as broken, and said the <code>/numerology</code> image had no <code>alt</code>. Both sit inside HTML comments — the Facebook contact row is commented out, and the <code>your-logo.svg</code> line is a note in the nav explaining how to swap the logo. Nothing renders and no crawler follows them. There is nothing to fix, and <code>/numerology</code> has no images at all.</div>
+    </div>
+  </article>
+
+  <article class="find">
+    <div class="find-head s-high"><span class="find-id">H9</span><h3 class="find-title">The theme toggle is dead on nine blog pages, and the language pill is wrong on the rest</h3></div>
+    <div class="find-body">
+      <p>Two language-switcher scripts both assume the URL ends in <code>.html</code>. Since every URL now serves extensionless, both misfire. Confirmed in a browser against the live site.</p>
+      <p><strong>The nine pages running the URL-building switcher</strong> — <code>mesha-sankranti</code>, <code>free-kundli-online</code> and <code>mangal-dosha-manglik</code>, three languages each — open with:</p>
+      <ul>
+        <li><code>if (!file || file.indexOf('.html') === -1) return;</code></li>
+      </ul>
+      <p>That test never passes, so the function returns immediately. The theme-toggle setup sits <em>below</em> it inside the same closure, so <strong>clicking the dark/light button does nothing</strong> and no language pill is marked as current. On <code>/blog/mangal-dosha-manglik-or</code> the click leaves <code>&lt;body&gt;</code> unchanged.</p>
+      <p><strong>On the remaining blog pages</strong> the toggle works, but the active language is chosen with <code>file.indexOf('-hi.html')</code>, which cannot match an extensionless path. So <code>/blog/sade-sati-hi</code> highlights <strong>EN</strong> while showing Hindi.</p>
+      <div class="fix"><b>Fix</b> Strip any <code>.html</code> first, then test the stem: <code>var stem = file.replace(/\.html$/,'');</code> and match <code>/-hi$/</code> and <code>/-or$/</code> against that. Build the switch targets from the stem too. Written this way both scripts work on extensionless and <code>.html</code> URLs, so nothing breaks if the serving rule ever changes back.</div>
     </div>
   </article>
 
@@ -581,7 +595,7 @@
     <li><b>Fast origin.</b> Time to first byte 65–363&nbsp;ms across every page, Brotli on, Cloudflare in front.</li>
     <li><b>Clean URL canonicalisation.</b> <code>www</code> &rarr; apex 301, consistent 308s, real 404 status codes rather than soft 200s.</li>
     <li><b>The <code>/live-darshan/</code> cluster is the best work on the site.</b> <code>BreadcrumbList</code> + <code>PlaceOfWorship</code> + <code>WebPage</code> schema on all 14 temple pages, WebP hero and card images at sensible sizes, a working live-status API.</li>
-    <li><b>Alt text is near-complete.</b> 136 of 137 images have an <code>alt</code> attribute, written in the right language on the Hindi and Odia posts.</li>
+    <li><b>Alt text is complete.</b> Every rendered image has an <code>alt</code> attribute, written in the right language on the Hindi and Odia posts.</li>
     <li><b>Security headers are thoughtful.</b> <code>Permissions-Policy</code>, <code>Referrer-Policy</code>, <code>X-Content-Type-Options</code>, <code>X-Frame-Options</code> and <code>Cross-Origin-Opener-Policy</code> all set, with a specific CSP ready to enforce.</li>
     <li><b>A real multilingual strategy.</b> Seven articles in English, Hindi and Odia with the right <code>lang</code> attribute and the Noto Sans Oriya face loaded — the structure is right, the tags just need cleaning up.</li>
     <li><b>Mobile layout holds.</b> Viewport meta on every page, no horizontal overflow anywhere except 2&nbsp;px on one page.</li>
@@ -592,7 +606,7 @@
 </section>
 
 <footer>
-  <p><b>How this was checked.</b> All 49 sitemap URLs fetched over HTTPS and parsed for titles, descriptions, canonicals, hreflang, headings, images and JSON-LD. Every internal link and every referenced asset status-checked — 55 link targets and 135 assets. Eleven representative pages rendered in headless Chromium at a 390&nbsp;px mobile viewport for console errors, failed requests, transferred bytes, tap-target size, text size and form labelling. JSON-LD validated by parsing.</p>
+  <p><b>How this was checked.</b> All 49 sitemap URLs fetched over HTTPS and parsed for titles, descriptions, canonicals, hreflang, headings, images and JSON-LD. Every internal link and every referenced asset status-checked — 55 link targets and 135 assets, with markup inside HTML comments excluded. Eleven representative pages rendered in headless Chromium at a 390&nbsp;px mobile viewport for console errors, failed requests, transferred bytes, tap-target size, text size and form labelling, and three of them driven in a browser to test the theme toggle and language switcher. JSON-LD validated by parsing.</p>
   <p><b>Two limits on the numbers.</b></p>
   <ul>
     <li>The crawler could not reach third-party hosts — Google Tag Manager, Cloudflare Insights and <code>jyogi-api.onrender.com</code> were blocked at the network. Real-world page weight and script execution are therefore <em>higher</em> than the figures above, not lower. The image byte counts, which are the ones that matter here, are served from <code>jyogi.in</code> and are accurate.</li>
