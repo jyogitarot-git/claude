@@ -1,0 +1,605 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Jyogi.in site audit</title>
+<meta name="claude:search" content="A technical audit of the jyogi.in website, covering all 49 sitemap URLs plus assets. Lists 28 findings grouped by severity — critical, high, medium and low — each with the exact URL, the evidence found, and the fix. Includes a summary scoreboard, a per-page crawl table, a list of what already works well, and notes on how the crawl was run. Reads like an SEO and performance audit report or site health scorecard.">
+<link href="https://fonts.googleapis.com/css2?family=Spectral:ital,wght@0,500;0,600;1,500&family=Public+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    /* Palette drawn from the audited site's own brand: night-sky navy + temple gold.
+       Layout: single column of severity sections, each a stack of finding cards. */
+    --ink:#121a26;
+    --ink-soft:#4a5668;
+    --paper:#f7f4ee;
+    --surface:#ffffff;
+    --line:#ddd6c8;
+    --accent:#8a6a1f;
+    --accent-soft:#f0e6cd;
+    --crit:#9b2226;
+    --high:#b5651d;
+    --med:#6b6420;
+    --low:#3f5d70;
+    --good:#2f6b43;
+    --display:'Spectral',Georgia,'Times New Roman',serif;
+    --body:'Public Sans',-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;
+    --mono:ui-monospace,SFMono-Regular,'SF Mono',Menlo,Consolas,monospace;
+    color-scheme:light;
+  }
+  @media (prefers-color-scheme: dark){
+    :root:not([data-theme="light"]){
+      --ink:#ece6da;
+      --ink-soft:#a2a9b8;
+      --paper:#0d1420;
+      --surface:#151e2c;
+      --line:#2a364a;
+      --accent:#d8b55e;
+      --accent-soft:#2a2314;
+      --crit:#f08a8d;
+      --high:#efa763;
+      --med:#cfc76a;
+      --low:#8fb6cd;
+      --good:#79c293;
+      color-scheme:dark;
+    }
+  }
+  :root[data-theme="dark"]{
+    --ink:#ece6da; --ink-soft:#a2a9b8; --paper:#0d1420; --surface:#151e2c;
+    --line:#2a364a; --accent:#d8b55e; --accent-soft:#2a2314;
+    --crit:#f08a8d; --high:#efa763; --med:#cfc76a; --low:#8fb6cd; --good:#79c293;
+    color-scheme:dark;
+  }
+
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:var(--paper);
+    color:var(--ink);
+    font-family:var(--body);
+    font-size:16px;
+    line-height:1.6;
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:900px;margin:0 auto;padding:40px 20px 80px;}
+  @media (max-width:520px){ .wrap{padding:28px 16px 56px;} }
+
+  a{color:var(--accent);}
+  code,.u{font-family:var(--mono);font-size:0.86em;background:var(--accent-soft);color:var(--ink);padding:1px 5px;border-radius:3px;word-break:break-word;}
+
+  /* ── Masthead ─────────────────────────────── */
+  .eyebrow{
+    font-size:11px;letter-spacing:0.16em;text-transform:uppercase;
+    color:var(--ink-soft);font-weight:600;margin:0 0 10px;
+  }
+  h1{
+    font-family:var(--display);font-weight:600;font-size:clamp(32px,6vw,46px);
+    line-height:1.12;margin:0 0 12px;text-wrap:balance;letter-spacing:-0.01em;
+  }
+  .standfirst{font-size:17px;color:var(--ink-soft);margin:0 0 24px;max-width:62ch;}
+  .meta-row{
+    display:flex;flex-wrap:wrap;gap:8px 20px;font-size:13px;color:var(--ink-soft);
+    border-top:1px solid var(--line);border-bottom:1px solid var(--line);
+    padding:12px 0;margin-bottom:36px;
+  }
+  .meta-row b{color:var(--ink);font-weight:600;}
+
+  /* ── Scoreboard ───────────────────────────── */
+  .tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:14px;}
+  .tile{
+    background:var(--surface);border:1px solid var(--line);border-radius:6px;
+    padding:14px 16px;position:relative;overflow:hidden;
+  }
+  .tile::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--stripe,var(--line));}
+  .tile .n{font-family:var(--display);font-size:34px;line-height:1;font-weight:600;font-variant-numeric:tabular-nums;display:block;}
+  .tile .l{font-size:12px;letter-spacing:0.05em;text-transform:uppercase;color:var(--ink-soft);font-weight:600;margin-top:6px;display:block;}
+  .tile .s{font-size:12.5px;color:var(--ink-soft);margin-top:4px;display:block;}
+  .t-crit{--stripe:var(--crit);} .t-crit .n{color:var(--crit);}
+  .t-high{--stripe:var(--high);} .t-high .n{color:var(--high);}
+  .t-med{--stripe:var(--med);}  .t-med .n{color:var(--med);}
+  .t-low{--stripe:var(--low);}  .t-low .n{color:var(--low);}
+  .t-plain{--stripe:var(--accent);}
+
+  .verdict{
+    background:var(--surface);border:1px solid var(--line);border-left:4px solid var(--accent);
+    border-radius:6px;padding:16px 18px;margin:14px 0 40px;font-size:15.5px;
+  }
+  .verdict p{margin:0 0 10px;}
+  .verdict p:last-child{margin-bottom:0;}
+
+  /* ── Sections ─────────────────────────────── */
+  section{margin-bottom:44px;}
+  h2{
+    font-family:var(--display);font-size:25px;font-weight:600;margin:0 0 4px;
+    display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;text-wrap:balance;
+  }
+  h2 .count{
+    font-family:var(--body);font-size:11px;font-weight:700;letter-spacing:0.08em;
+    text-transform:uppercase;padding:3px 8px;border-radius:99px;
+    background:var(--accent-soft);color:var(--ink);
+  }
+  .sec-note{color:var(--ink-soft);font-size:14px;margin:0 0 18px;max-width:62ch;}
+
+  /* ── Finding cards ────────────────────────── */
+  .find{
+    background:var(--surface);border:1px solid var(--line);border-radius:6px;
+    padding:0;margin-bottom:12px;overflow:hidden;
+  }
+  .find-head{
+    display:flex;gap:12px;align-items:flex-start;
+    padding:14px 16px 10px;border-left:4px solid var(--sev,var(--line));
+  }
+  .find-id{
+    font-family:var(--mono);font-size:12px;font-weight:700;color:var(--sev,var(--ink-soft));
+    padding-top:3px;flex:0 0 auto;min-width:26px;
+  }
+  .find-title{font-weight:600;font-size:16.5px;line-height:1.35;margin:0;}
+  .find-body{padding:0 16px 14px 32px;}
+  @media (max-width:520px){ .find-body{padding-left:16px;} }
+  .find-body p{margin:0 0 10px;font-size:14.5px;color:var(--ink-soft);}
+  .find-body p:last-child{margin-bottom:0;}
+  .find-body strong{color:var(--ink);font-weight:600;}
+  .find-body ul{margin:0 0 10px;padding-left:18px;font-size:14.5px;color:var(--ink-soft);}
+  .find-body li{margin-bottom:4px;}
+  .fix{
+    border-top:1px dashed var(--line);margin-top:12px;padding-top:10px;
+    font-size:14.5px;color:var(--ink);
+  }
+  .fix b{color:var(--accent);font-weight:700;font-size:11px;letter-spacing:0.1em;text-transform:uppercase;display:block;margin-bottom:3px;}
+  .s-crit{--sev:var(--crit);} .s-high{--sev:var(--high);}
+  .s-med{--sev:var(--med);}   .s-low{--sev:var(--low);}
+
+  /* ── Tables ───────────────────────────────── */
+  .scroller{overflow-x:auto;border:1px solid var(--line);border-radius:6px;background:var(--surface);}
+  table{border-collapse:collapse;width:100%;font-size:13.5px;}
+  th,td{padding:8px 12px;text-align:left;border-bottom:1px solid var(--line);white-space:nowrap;}
+  th{font-size:11px;letter-spacing:0.07em;text-transform:uppercase;color:var(--ink-soft);font-weight:700;background:var(--accent-soft);}
+  tbody tr:last-child td{border-bottom:none;}
+  td.num{text-align:right;font-variant-numeric:tabular-nums;font-family:var(--mono);font-size:12.5px;}
+  td.u-cell{font-family:var(--mono);font-size:12.5px;white-space:nowrap;}
+  .bad{color:var(--crit);font-weight:600;}
+  .warn{color:var(--high);font-weight:600;}
+  .ok{color:var(--good);font-weight:600;}
+
+  /* ── Works-well list ──────────────────────── */
+  .works{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:8px 20px;}
+  .works li{font-size:14.5px;color:var(--ink-soft);padding-left:20px;position:relative;}
+  .works li::before{content:"✓";position:absolute;left:0;color:var(--good);font-weight:700;}
+  .works li b{color:var(--ink);font-weight:600;}
+
+  footer{border-top:1px solid var(--line);padding-top:18px;margin-top:8px;font-size:13.5px;color:var(--ink-soft);}
+  footer p{margin:0 0 8px;}
+  footer ul{margin:0;padding-left:18px;}
+  footer li{margin-bottom:5px;}
+  @media (prefers-reduced-motion:no-preference){ a{transition:opacity .15s;} }
+  a:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px;}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<p class="eyebrow">Technical site audit</p>
+<h1>Jyogi.in site audit</h1>
+<p class="standfirst">A full crawl of every URL in the sitemap, plus the assets those pages load, checked for indexing, hreflang, broken references, page weight, metadata and accessibility.</p>
+
+<div class="meta-row">
+  <span><b>Audited</b> 17 December 2026</span>
+  <span><b>Scope</b> 49 sitemap URLs + 135 assets</span>
+  <span><b>Live pages</b> 47</span>
+  <span><b>Method</b> HTTP crawl + headless Chromium at 390&nbsp;px</span>
+</div>
+
+<section aria-label="Summary">
+  <div class="tiles">
+    <div class="tile t-crit"><span class="n">5</span><span class="l">Critical</span><span class="s">Pages search engines cannot index correctly</span></div>
+    <div class="tile t-high"><span class="n">8</span><span class="l">High</span><span class="s">Broken references and page weight</span></div>
+    <div class="tile t-med"><span class="n">9</span><span class="l">Medium</span><span class="s">Metadata, schema, caching, headers</span></div>
+    <div class="tile t-low"><span class="n">6</span><span class="l">Low</span><span class="s">Accessibility and polish</span></div>
+  </div>
+  <div class="tiles">
+    <div class="tile t-plain"><span class="n">9.1<small style="font-size:16px"> MB</small></span><span class="l">Heaviest page</span><span class="s">Images on <code>/blog/sade-sati</code>, on a phone</span></div>
+    <div class="tile t-plain"><span class="n">14</span><span class="l">Hidden products</span><span class="s">Crystal pages with no crawl path and no sitemap entry</span></div>
+    <div class="tile t-plain"><span class="n">28</span><span class="l">Canonicals to a redirect</span><span class="s">Of 47 live pages; 2 name the wrong article</span></div>
+    <div class="tile t-plain"><span class="n">9</span><span class="l">Broken references</span><span class="s">5 internal links, 4 images</span></div>
+  </div>
+
+  <div class="verdict">
+    <p>The foundation is sound: HTTPS behind Cloudflare, Brotli, fast time-to-first-byte, honest 404 status codes, one <code>&lt;h1&gt;</code> per page, and a genuinely strong schema and WebP setup across the <code>/live-darshan/</code> cluster.</p>
+    <p>What is costing you traffic sits in three places. <strong>Canonical and hreflang tags have copy-paste errors</strong> that tell Google to drop two articles and most likely the whole Manglik language cluster. <strong>The crystal shop is invisible</strong> — 14 of 15 product pages have no link a crawler can follow and no sitemap entry. And <strong>blog images are shipped at full resolution</strong>, up to a single 6.6&nbsp;MB PNG, which on mobile data is the difference between a visit and a bounce.</p>
+    <p>Fix the five critical items and you recover indexing. Fix the image pipeline and the homepage's inline JavaScript and the site becomes fast.</p>
+  </div>
+</section>
+
+<section>
+  <h2>Critical <span class="count">5 findings</span></h2>
+  <p class="sec-note">Each of these actively removes a page from search results or makes it effectively unreachable.</p>
+
+  <article class="find">
+    <div class="find-head s-crit"><span class="find-id">C1</span><h3 class="find-title">Two canonical tags name a different article</h3></div>
+    <div class="find-body">
+      <ul>
+        <li><code>/blog/mangal-dosha-manglik</code> declares <code>rel="canonical"</code> &rarr; <code>https://jyogi.in/blog/free-kundli-online.html</code>. Its <code>og:url</code> is wrong in the same way.</li>
+        <li><code>/blog/mesha-sankranti-hi</code> (Hindi) declares canonical &rarr; <code>https://jyogi.in/blog/mesha-sankranti.html</code>, the English article. The two also share an identical English meta description.</li>
+      </ul>
+      <p>A canonical pointing at another page is an instruction to merge the two and index only the target. The Manglik article — 1,003 words, its own schema — is being handed to the Free Kundli page, and the Hindi Mesha Sankranti page is being handed to its English sibling.</p>
+      <div class="fix"><b>Fix</b> Point each page's canonical and <code>og:url</code> at itself, and write the Hindi page its own Hindi meta description.</div>
+    </div>
+  </article>
+
+  <article class="find">
+    <div class="find-head s-crit"><span class="find-id">C2</span><h3 class="find-title">14 of 15 crystal product pages cannot be discovered</h3></div>
+    <div class="find-body">
+      <p>All 15 product URLs in <code>CRYSTAL_SLUGS</code> return 200 and carry valid <code>Product</code> schema with price and availability. Only <code>/crystals/shani-saturn-bracelet</code> is in the sitemap.</p>
+      <p>The collection page <code>/crystals</code> builds its grid client-side from <code>crystals_data.js</code>. In the server HTML there are <strong>103 words and zero links to any product page</strong> — the only hrefs are the stylesheet, the Etsy shop and <code>index.html</code>. So there is neither a crawl path nor a sitemap entry for the other 14.</p>
+      <div class="fix"><b>Fix</b> Add all 15 product URLs to the sitemap, and render the product grid's <code>&lt;a&gt;</code> links and names into the HTML server-side (keep the JS for filtering). A plain list of links in a <code>&lt;noscript&gt;</code> block is the minimum version.</div>
+    </div>
+  </article>
+
+  <article class="find">
+    <div class="find-head s-crit"><span class="find-id">C3</span><h3 class="find-title">The sitemap is stale, redirect-laden and incomplete</h3></div>
+    <div class="find-body">
+      <ul>
+        <li><strong>2 entries return 404:</strong> <code>/tarot.html</code> and <code>/kundali.html</code>.</li>
+        <li><strong>27 of 49 entries 308-redirect</strong> to their extensionless form — the sitemap lists URLs the server does not serve.</li>
+        <li><strong>16 live pages are missing:</strong> the 14 crystal products, plus <code>/live-darshan/omkareshwar/</code> and <code>/live-darshan/iskcon-juhu/</code>.</li>
+      </ul>
+      <div class="fix"><b>Fix</b> Regenerate the sitemap from the live URL set, using final extensionless URLs only. Drop the two 404s; add the 16 missing pages.</div>
+    </div>
+  </article>
+
+  <article class="find">
+    <div class="find-head s-crit"><span class="find-id">C4</span><h3 class="find-title"><code>/blog/sade-sati</code> sends 9.1 MB of images to a phone</h3></div>
+    <div class="find-body">
+      <p>Measured in headless Chromium at a 390&nbsp;px viewport: <strong>9,149 KB of images</strong> across 13 requests. The culprits are full-resolution originals scaled down in CSS:</p>
+      <ul>
+        <li><code>saturnPlanet.png</code> — <strong>6.6 MB</strong>, 2816&times;1536, displayed at 352&times;192</li>
+        <li><code>Hanuman_Shani.jpg</code> — 638 KB, 2816&times;1536, displayed at 352&times;192</li>
+        <li><code>SadheSatiShloka.jpg</code> and <code>SadheSatti2.png</code> — 517 KB and 443 KB, 3050&times;1376, displayed at 352&times;159</li>
+        <li><code>metaphor.png</code>, <code>OldTemple_tree.png</code>, <code>SadheSati_final.png</code> — 490 KB, 469 KB, 162 KB, all displayed around 352&nbsp;px wide</li>
+      </ul>
+      <p><code>SadheSatiShloka.jpg</code> and <code>SadheSatiShloka.png</code> are byte-for-byte the same size (516,983 b), so the same asset is stored twice under two extensions.</p>
+      <div class="fix"><b>Fix</b> Re-export every blog image to WebP at roughly 2&times; its display width (700–1100&nbsp;px), which should land each under 120 KB. The <code>/live-darshan/</code> images already do this correctly — apply the same pipeline to <code>/image/blog/</code>.</div>
+    </div>
+  </article>
+
+  <article class="find">
+    <div class="find-head s-crit"><span class="find-id">C5</span><h3 class="find-title">Two hreflang clusters are self-conflicting or point at a 404</h3></div>
+    <div class="find-body">
+      <p><strong><code>/blog/mangal-dosha-manglik</code> carries 7 hreflang tags.</strong> Four of them (<code>en-IN</code>, <code>hi-IN</code>, <code>or-IN</code>, <code>x-default</code>) point at the <em>free-kundli-online</em> cluster; the other three (<code>en</code>, <code>hi</code>, <code>or</code>) point at the Manglik pages. Its two siblings declare only the bare <code>en/hi/or</code> set. Duplicate and contradictory annotations make Google discard the cluster, so none of the three language versions gets language targeting.</p>
+      <p><strong><code>/blog/guru-purnima</code> declares <code>hreflang="en-IN"</code> &rarr; <code>/blog/guru-purnima-en.html</code>, which returns 404.</strong> Its Hindi and Odia siblings correctly point at <code>/blog/guru-purnima.html</code>, so the cluster is non-reciprocal.</p>
+      <p>A third inconsistency: <code>/blog/mesha-sankranti-or</code> uses bare <code>en/hi/or</code> with no <code>x-default</code>, while its two siblings use <code>en-IN/hi-IN/or-IN</code> plus <code>x-default</code>.</p>
+      <div class="fix"><b>Fix</b> Standardise on one code set across all seven clusters (<code>en-IN</code>, <code>hi-IN</code>, <code>or-IN</code>, <code>x-default</code>), emit exactly four tags per page, point them at the final extensionless URLs, and make every page in a cluster list the identical set including itself.</div>
+    </div>
+  </article>
+</section>
+
+<section>
+  <h2>High <span class="count">8 findings</span></h2>
+  <p class="sec-note">Broken references visitors will hit, and page weight that costs rankings and conversions.</p>
+
+  <article class="find">
+    <div class="find-head s-high"><span class="find-id">H1</span><h3 class="find-title">28 canonical tags point at a URL that redirects</h3></div>
+    <div class="find-body">
+      <p>Separate from C1: of 47 live pages, <strong>28 set their canonical to the <code>.html</code> form</strong>, which returns 308 to the extensionless URL. A canonical should name the final 200 response, not a hop. Google usually resolves it, but it is one more place the signal can be dropped, and it is the same root cause as C3.</p>
+      <p><code>/blog/shani-remedies-blog</code> has <strong>no canonical at all</strong>.</p>
+      <div class="fix"><b>Fix</b> Generate canonicals from the final URL. Add one to <code>/blog/shani-remedies-blog</code>.</div>
+    </div>
+  </article>
+
+  <article class="find">
+    <div class="find-head s-high"><span class="find-id">H2</span><h3 class="find-title">Every internal link goes through a 308 redirect</h3></div>
+    <div class="find-body">
+      <p>Of 55 unique internal link targets, <strong>27 are <code>.html</code> URLs that redirect</strong> — including the main navigation, every blog cross-link, <code>/index.html</code>, <code>/crystals.html</code>, <code>/privacy.html</code> and <code>/refund-policy.html</code>. Product pages are linked as <code>crystals/&lt;slug&gt;.html</code> in <code>crystals_data.js</code> too. Every click and every crawl pays an extra round trip.</p>
+      <div class="fix"><b>Fix</b> Search and replace <code>.html"</code> for <code>"</code> in internal <code>href</code> values and in <code>CRYSTAL_SLUGS</code>. Keep the server-side 308s for old inbound links.</div>
+    </div>
+  </article>
+
+  <article class="find">
+    <div class="find-head s-high"><span class="find-id">H3</span><h3 class="find-title">Five broken internal links, two of them unreplaced placeholders</h3></div>
+    <div class="find-body">
+      <ul>
+        <li><code>/YOUR_FACEBOOK_PAGE_URL</code> &rarr; 404. Linked from <code>/privacy</code> — a template placeholder shipped to production.</li>
+        <li><code>/your-logo.svg</code> &rarr; 404. An <code>&lt;img&gt;</code> on <code>/numerology</code>, also with no <code>alt</code>.</li>
+        <li><code>/blog/shani-mantras.html</code> &rarr; 404. Linked as "Shani Mantras guide" from all three <code>sade-sati</code> language versions.</li>
+        <li><code>/blog-index.html</code> &rarr; 404. Linked from all three <code>guru-purnima</code> versions; the real index is <code>/blog/</code>.</li>
+      </ul>
+      <div class="fix"><b>Fix</b> Remove the two placeholders, repoint <code>/blog-index.html</code> to <code>/blog/</code>, and either publish the Shani Mantras article or drop that link from the three Sade Sati pages.</div>
+    </div>
+  </article>
+
+  <article class="find">
+    <div class="find-head s-high"><span class="find-id">H4</span><h3 class="find-title">Half the illustrations on the Odia Mesha Sankranti post are broken</h3></div>
+    <div class="find-body">
+      <p>Four of the eight <code>&lt;img&gt;</code> tags on <code>/blog/mesha-sankranti-or</code> return 404:</p>
+      <ul>
+        <li><code>/image/blog/KalaChakra_Mesha.jpg</code></li>
+        <li><code>/image/blog/MeshaSankranti_Foods.jpg</code></li>
+        <li><code>/image/blog/Precession_Tropical_Sidereal.jpg</code></li>
+        <li><code>/image/blog/Surya_Arghya_Water.jpg</code></li>
+      </ul>
+      <p>The English and Hindi versions of the same article reference differently named files that do exist (<code>KalaChakra_ZodiacWheel.jpg</code>, <code>MeshaSankranti_FestivalFoods.jpg</code>, <code>PrecessionAyanamsa_Diagram.jpg</code>, <code>Arghya_SuryaOffering.jpg</code>) — the Odia page was written against an older naming scheme.</p>
+      <div class="fix"><b>Fix</b> Repoint the four <code>src</code> values to the files the English version uses. The Odia alt text is already written, so keep it.</div>
+    </div>
+  </article>
+
+  <article class="find">
+    <div class="find-head s-high"><span class="find-id">H5</span><h3 class="find-title">Two temples can never show live status</h3></div>
+    <div class="find-body">
+      <p><code>/live-darshan/omkareshwar/</code> and <code>/live-darshan/iskcon-juhu/</code> both return 200 and are linked from the hub page and seven temple pages. But their API records do not exist:</p>
+      <ul>
+        <li><code>/api/darshan/live?temple=omkareshwar</code> &rarr; <code>404 {"status":"not_found"}</code></li>
+        <li><code>/api/darshan/live?temple=iskcon-juhu</code> &rarr; <code>404 {"status":"not_found"}</code></li>
+      </ul>
+      <p>Working temples return a full payload — <code>?temple=somnath</code> returned a live stream id, title and <code>startedAt</code>. So for these two the live badge and player are permanently dead, and both throw a console error on <code>/live-darshan/</code>.</p>
+      <div class="fix"><b>Fix</b> Add the two temples to the API's source data, or unlink them until the feeds exist. Either way, add them to the sitemap once they work.</div>
+    </div>
+  </article>
+
+  <article class="find">
+    <div class="find-head s-high"><span class="find-id">H6</span><h3 class="find-title">The homepage is 731 KB of HTML for 1,525 words</h3></div>
+    <div class="find-body">
+      <p>Composition of the homepage document:</p>
+      <ul>
+        <li><strong>503 KB inline <code>&lt;script&gt;</code></strong> across 18 blocks — one of which is <strong>426 KB</strong> of star-field animation code</li>
+        <li><strong>135 KB inline <code>&lt;style&gt;</code></strong></li>
+        <li>11 KB of JSON-LD (6 blocks, all valid)</li>
+        <li>1,525 words of actual content</li>
+      </ul>
+      <p>Inline code cannot be cached, so that 638 KB is re-downloaded and re-parsed on every single homepage view, before anything else can run. Brotli compresses it in transit, but the parse cost stays.</p>
+      <div class="fix"><b>Fix</b> Move the 426 KB star-field block and the 44 KB nakshatra module into external <code>.js</code> files loaded with <code>defer</code>, and move the inline CSS into <code>/assets/core.css</code>, which is already cached. That alone cuts the homepage document by about 80%.</div>
+    </div>
+  </article>
+
+  <article class="find">
+    <div class="find-head s-high"><span class="find-id">H7</span><h3 class="find-title">No responsive images anywhere; most images have no dimensions</h3></div>
+    <div class="find-body">
+      <ul>
+        <li><strong>Not one <code>srcset</code> or <code>sizes</code> attribute</strong> on the site. Every visitor gets the desktop asset.</li>
+        <li><strong>95 of 137 images have no <code>width</code>/<code>height</code></strong>, so the browser cannot reserve space — this is the main driver of layout shift.</li>
+        <li><code>/crystals</code> ships <strong>2,520 KB of images</strong> on a phone; product shots are 1152&times;1152 and 1024&times;1024 displayed at 348&nbsp;px.</li>
+        <li>Only 9 of 47 pages use <code>loading="lazy"</code>.</li>
+        <li><code>favicon.ico</code> is 94 KB.</li>
+      </ul>
+      <div class="fix"><b>Fix</b> Add <code>width</code>, <code>height</code> and <code>loading="lazy"</code> to every below-the-fold image, generate two or three widths per asset with <code>srcset</code>, and re-export <code>favicon.ico</code> at 32&times;32.</div>
+    </div>
+  </article>
+
+  <article class="find">
+    <div class="find-head s-high"><span class="find-id">H8</span><h3 class="find-title"><code>/nakshatra_explorer_v2</code> promises nakshatras and serves the homepage</h3></div>
+    <div class="find-body">
+      <p>The page is titled <em>"Nakshatra Explorer — All 27 Lunar Mansions | Jyogi"</em>, but its rendered body is the homepage hero. Its <code>&lt;h1&gt;</code> is <em>"Confused, Stuck, or Lost? The path is here."</em> — identical to the homepage's. It holds 180 words, 118 DOM nodes, one <code>&lt;img&gt;</code> with an empty <code>src</code>, no structured data, no <code>og:image</code>, and it is the <strong>only page on the site with no analytics tag</strong>. It is listed in the sitemap.</p>
+      <div class="fix"><b>Fix</b> Either build the explorer out — the 44 KB nakshatra module already exists on the homepage — or remove the page from the sitemap and 301 it to <code>/kundli/</code>.</div>
+    </div>
+  </article>
+</section>
+
+<section>
+  <h2>Medium <span class="count">9 findings</span></h2>
+  <p class="sec-note">Metadata, structured data, caching and headers. None of these breaks a page, all of them cost click-through or resilience.</p>
+
+  <article class="find">
+    <div class="find-head s-med"><span class="find-id">M1</span><h3 class="find-title">Four meta descriptions are missing or stubs</h3></div>
+    <div class="find-body">
+      <ul>
+        <li><code>/sessions</code> — <code>"Jyogi"</code> (5 characters). This is your booking and fees page.</li>
+        <li><code>/blog/tarot-vs-astrology</code> — <code>"Compare Jyogi"</code> (13 characters)</li>
+        <li><code>/privacy</code> and <code>/refund-policy</code> — none at all</li>
+      </ul>
+      <div class="fix"><b>Fix</b> Write 140–160 character descriptions, starting with <code>/sessions</code>: it is the page with commercial intent and it currently gives Google nothing to show.</div>
+    </div>
+  </article>
+
+  <article class="find">
+    <div class="find-head s-med"><span class="find-id">M2</span><h3 class="find-title">31 titles exceed 60 characters, 19 exceed 70</h3></div>
+    <div class="find-body">
+      <p>The longest run 97–99 characters, so roughly the last third is cut from search results:</p>
+      <ul>
+        <li>99 — <code>/blog/sade-sati-hi</code></li>
+        <li>97 — <code>/blog/sade-sati</code> ("Shani Sade Sati 2026: What It Actually Means — And Why the Fear Is Worse Than the Reality | Jyogi")</li>
+        <li>90 — <code>/blog/mesha-sankranti-hi</code></li>
+        <li>87 — <code>/live-darshan/tirumala-balaji/</code></li>
+      </ul>
+      <p>All 14 temple pages share the pattern <code>&lt;Temple&gt; — Live Darshan, Timings &amp; Mantra | Jyogi</code>, which overflows on the longer temple names.</p>
+      <div class="fix"><b>Fix</b> Cut the clause after the em dash on the long blog titles, and shorten the temple suffix to <code>— Live Darshan | Jyogi</code>. Keep the full phrasing in the <code>&lt;h1&gt;</code>, which has no length limit.</div>
+    </div>
+  </article>
+
+  <article class="find">
+    <div class="find-head s-med"><span class="find-id">M3</span><h3 class="find-title">Invalid JSON-LD on <code>/blog/sade-sati</code></h3></div>
+    <div class="find-body">
+      <p>The fourth <code>application/ld+json</code> block — an <code>FAQPage</code> — fails to parse: <em>"Bad control character in string literal at position 1681"</em>. A raw newline or tab sits inside one of the answer strings. The other three blocks on the page are valid, and the Hindi and Odia versions of the same article parse cleanly.</p>
+      <p>The effect is that the English Sade Sati page — your longest-title, highest-intent Shani article — loses its FAQ rich result while its translations keep theirs.</p>
+      <div class="fix"><b>Fix</b> Escape the newline as <code>\n</code> inside that answer string, then re-test in the Rich Results Test.</div>
+    </div>
+  </article>
+
+  <article class="find">
+    <div class="find-head s-med"><span class="find-id">M4</span><h3 class="find-title">Nine pages carry no structured data</h3></div>
+    <div class="find-body">
+      <p>Including three substantial articles that should be <code>BlogPosting</code>:</p>
+      <ul>
+        <li><code>/blog/western-vs-vedic-astrology</code> (2,354 words), <code>-hi</code> (2,497), <code>-or</code> (2,090)</li>
+        <li><code>/blog/shani-remedies-blog</code> (3,675 words — the longest article on the site)</li>
+        <li><code>/crystals</code> — the shop index, with no <code>ItemList</code> or <code>CollectionPage</code></li>
+        <li><code>/numerology</code>, <code>/nakshatra_explorer_v2</code>, <code>/privacy</code>, <code>/refund-policy</code></li>
+      </ul>
+      <div class="fix"><b>Fix</b> Add <code>BlogPosting</code> + <code>BreadcrumbList</code> to the four articles, copying the pattern already used on <code>/blog/guru-purnima</code>. Add <code>ItemList</code> to <code>/crystals</code> once its product links are in the HTML (C2).</div>
+    </div>
+  </article>
+
+  <article class="find">
+    <div class="find-head s-med"><span class="find-id">M5</span><h3 class="find-title"><code>/blog/shani-remedies-blog</code> is orphaned from every site convention</h3></div>
+    <div class="find-body">
+      <p>Your longest article (3,675 words) is the only blog post with <strong>no canonical, no hreflang, no structured data, no <code>og:image</code> and no <code>twitter:card</code></strong>. It also has no Hindi or Odia translation, and its URL breaks the naming pattern by carrying a redundant <code>-blog</code> suffix.</p>
+      <div class="fix"><b>Fix</b> Bring it up to the template used by the other posts. If you translate it, rename to <code>/blog/shani-remedies</code> with a 301 and build the three-language cluster.</div>
+    </div>
+  </article>
+
+  <article class="find">
+    <div class="find-head s-med"><span class="find-id">M6</span><h3 class="find-title">Three pages are too thin to rank</h3></div>
+    <div class="find-body">
+      <ul>
+        <li><code>/crystals</code> — 103 words in the HTML (the grid is client-side, see C2)</li>
+        <li><code>/numerology</code> — 222 words, and its <code>&lt;h1&gt;</code> runs together as <em>"Your Numbers TellThe Whole Story"</em> because of a missing space around the line break</li>
+        <li><code>/nakshatra_explorer_v2</code> — 180 words (see H8)</li>
+      </ul>
+      <p><code>/crystals/shani-saturn-bracelet</code> at 306 words is thin for a product page but acceptable.</p>
+      <div class="fix"><b>Fix</b> Server-render the crystal grid, and give <code>/numerology</code> real explanatory copy — what each number means, how it is calculated — rather than only the calculator.</div>
+    </div>
+  </article>
+
+  <article class="find">
+    <div class="find-head s-med"><span class="find-id">M7</span><h3 class="find-title">Social preview tags are missing on six pages</h3></div>
+    <div class="find-body">
+      <p>No <code>og:image</code> on <code>/sessions</code>, <code>/blog/mesha-sankranti-or</code>, <code>/numerology</code>, <code>/nakshatra_explorer_v2</code>, <code>/privacy</code>, <code>/refund-policy</code> and <code>/blog/shani-remedies-blog</code>. No <code>twitter:card</code> on <code>/crystals</code> and five others. A link to <code>/sessions</code> shared on WhatsApp — your stated booking channel — renders without an image.</p>
+      <p>The homepage set is complete and correct: <code>og:image</code> at <code>/og-image.jpg</code> (61 KB, 1200&times;630) with <code>og:image:alt</code>, <code>og:locale</code> and <code>twitter:card</code> all present. Use it as the template.</p>
+      <div class="fix"><b>Fix</b> Add the homepage's full OG and Twitter block to every page, defaulting <code>og:image</code> to <code>/og-image.jpg</code> where a page has no image of its own.</div>
+    </div>
+  </article>
+
+  <article class="find">
+    <div class="find-head s-med"><span class="find-id">M8</span><h3 class="find-title">Static assets cache for four hours and carry no version in the filename</h3></div>
+    <div class="find-body">
+      <p>CSS, JS, images and fonts all return <code>cache-control: public, max-age=14400, must-revalidate</code>. With unversioned names like <code>/assets/core.css</code> and <code>/crystals_data.js</code>, that is the cautious setting — but it means a revalidation round trip every four hours for assets that rarely change, including the 354 KB <code>hls-1.6.15.light.min.js</code> on every temple page.</p>
+      <div class="fix"><b>Fix</b> Add a content hash to asset filenames and serve them <code>max-age=31536000, immutable</code>. Keep HTML on <code>max-age=0, must-revalidate</code> as it is now.</div>
+    </div>
+  </article>
+
+  <article class="find">
+    <div class="find-head s-med"><span class="find-id">M9</span><h3 class="find-title">No HSTS, and the CSP is report-only</h3></div>
+    <div class="find-body">
+      <p>No <code>Strict-Transport-Security</code> header on any response, so a first visit over <code>http://</code> is unprotected.</p>
+      <p>The Content-Security-Policy is sent as <code>Content-Security-Policy-Report-Only</code>. It is a careful, specific policy — <code>object-src 'none'</code>, <code>base-uri 'self'</code>, <code>form-action</code> limited to Razorpay, <code>frame-src</code> limited to YouTube-nocookie and Razorpay — but in report-only mode the browser logs violations and blocks nothing.</p>
+      <p>Three <code>/live-darshan/</code> pages also link to <code>http://creativecommons.org</code> over plain HTTP.</p>
+      <div class="fix"><b>Fix</b> Add <code>Strict-Transport-Security: max-age=31536000; includeSubDomains</code>. Watch the CSP reports for a week, then switch the header to enforcing. Change the three Creative Commons links to <code>https://</code>.</div>
+    </div>
+  </article>
+</section>
+
+<section>
+  <h2>Low <span class="count">6 findings</span></h2>
+  <p class="sec-note">Accessibility and polish. Measured in headless Chromium at a 390&nbsp;px mobile viewport.</p>
+
+  <article class="find">
+    <div class="find-head s-low"><span class="find-id">L1</span><h3 class="find-title">20 form inputs have no accessible name</h3></div>
+    <div class="find-body">
+      <p>No <code>&lt;label for&gt;</code>, <code>aria-label</code> or wrapping label: <strong>15 on the homepage</strong>, 4 on <code>/numerology</code>, 1 on <code>/kundli/</code>. These are birth-detail fields — date, time, place — so a screen reader user cannot tell which box wants what.</p>
+      <div class="fix"><b>Fix</b> Add <code>&lt;label for&gt;</code> to each, or <code>aria-label</code> where the visual design has no room for a label.</div>
+    </div>
+  </article>
+
+  <article class="find">
+    <div class="find-head s-low"><span class="find-id">L2</span><h3 class="find-title">Tap targets below 24 px</h3></div>
+    <div class="find-body">
+      <p><strong>82 on <code>/live-darshan/</code></strong>, 25 on <code>/crystals</code>, 21 on the homepage. The language switcher is the clearest case: <code>EN</code> at 31&times;19, <code>हिं</code> at 24&times;19, <code>ଓଡ଼ି</code> at 33&times;19. Several gallery close buttons on <code>/crystals</code> measure 9&times;9 and 11&times;11.</p>
+      <div class="fix"><b>Fix</b> Give interactive controls a 24&times;24&nbsp;px minimum hit area with padding — the visual size can stay as designed.</div>
+    </div>
+  </article>
+
+  <article class="find">
+    <div class="find-head s-low"><span class="find-id">L3</span><h3 class="find-title">110 homepage elements use text below 12 px</h3></div>
+    <div class="find-body">
+      <p>Counted on elements holding more than eight characters of text: 110 on the homepage, 86 on <code>/live-darshan/</code>, 41 on <code>/blog/</code>. Below roughly 12&nbsp;px, body text is hard to read on a phone and some mobile browsers inflate it unpredictably.</p>
+      <div class="fix"><b>Fix</b> Set a 12&nbsp;px floor for anything that is not a label or a caption.</div>
+    </div>
+  </article>
+
+  <article class="find">
+    <div class="find-head s-low"><span class="find-id">L4</span><h3 class="find-title">The blog index <code>&lt;h1&gt;</code> concatenates three languages</h3></div>
+    <div class="find-body">
+      <p><code>/blog/</code> renders its heading as <em>"The Jyogi Blogजयोगी ब्लॉगଜୟୋଗୀ ବ୍ଲଗ୍"</em> — all three translations inside one <code>&lt;h1&gt;</code>, with no separator. A screen reader reads all three in sequence, and search engines index the run-together string.</p>
+      <div class="fix"><b>Fix</b> Keep one visible heading per active language and hide the others with <code>hidden</code> rather than CSS alone, so they leave the accessibility tree.</div>
+    </div>
+  </article>
+
+  <article class="find">
+    <div class="find-head s-low"><span class="find-id">L5</span><h3 class="find-title">Heading level skipped on <code>/blog/mesha-sankranti-or</code></h3></div>
+    <div class="find-body">
+      <p>The outline runs <code>H1 &rarr; H2 &rarr; H4 &rarr; H2 &rarr; H3</code>. The English and Hindi versions of the same article do not have this jump. The page also overflows its viewport by 2&nbsp;px at 390&nbsp;px wide.</p>
+      <div class="fix"><b>Fix</b> Change the stray <code>&lt;h4&gt;</code> to <code>&lt;h3&gt;</code>.</div>
+    </div>
+  </article>
+
+  <article class="find">
+    <div class="find-head s-low"><span class="find-id">L6</span><h3 class="find-title">Three smaller items</h3></div>
+    <div class="find-body">
+      <ul>
+        <li><strong>The 404 page loads its script by relative path.</strong> <code>&lt;script src="js/analytics.js"&gt;</code> resolves correctly at the root, but on any nested URL — <code>/live-darshan/typo</code>, say — it requests <code>/live-darshan/js/analytics.js</code>, which 404s. So a 404 inside a 404.</li>
+        <li><strong>No <code>llms.txt</code>.</strong> <code>robots.txt</code> is thorough — Cloudflare content signals plus 20-odd AI crawler rules — but there is no <code>/llms.txt</code> describing the site for assistants that look for one.</li>
+        <li><strong>Seven font families load in one render-blocking request</strong> from <code>fonts.googleapis.com</code>: Playfair Display, Inter, Cinzel, Cormorant Garamond, Cormorant SC, Noto Sans Oriya and Atkinson Hyperlegible, several with multiple weights and italics.</li>
+      </ul>
+      <div class="fix"><b>Fix</b> Make the 404 script path absolute (<code>/js/analytics.js</code>). Add an <code>llms.txt</code>. Audit which of the seven faces are actually used and drop the rest.</div>
+    </div>
+  </article>
+</section>
+
+<section>
+  <h2>Crawl results</h2>
+  <p class="sec-note">Every sitemap URL, with the response actually served. <span class="bad">Red</span> marks a 404; <span class="warn">amber</span> marks a redirect from the URL the sitemap lists.</p>
+  <div class="scroller">
+    <table>
+      <caption class="sr-only" style="position:absolute;left:-9999px;">Status, size, word count and metadata length for each sitemap URL</caption>
+      <thead>
+        <tr><th scope="col">URL as listed in sitemap</th><th scope="col">Served</th><th scope="col">KB</th><th scope="col">Words</th><th scope="col">Title</th><th scope="col">Desc</th><th scope="col">Canonical</th></tr>
+      </thead>
+      <tbody>
+        <tr><td class="u-cell">/</td><td class="ok">200</td><td class="num">780</td><td class="num">1525</td><td class="num">49</td><td class="num">188</td><td class="ok">self</td></tr>
+        <tr><td class="u-cell">/sessions.html</td><td class="warn">308 &rarr; 200</td><td class="num">22</td><td class="num">850</td><td class="num">68</td><td class="num bad">5</td><td class="warn">redirect</td></tr>
+        <tr><td class="u-cell">/kundli/</td><td class="ok">200</td><td class="num">175</td><td class="num">522</td><td class="num">46</td><td class="num">137</td><td class="ok">self</td></tr>
+        <tr><td class="u-cell">/live-darshan/</td><td class="ok">200</td><td class="num">72</td><td class="num">2635</td><td class="num">59</td><td class="num">216</td><td class="ok">self</td></tr>
+        <tr><td class="u-cell">/live-darshan/ &times;14 temples</td><td class="ok">200</td><td class="num">14–18</td><td class="num">598–773</td><td class="num warn">65–87</td><td class="num">151–202</td><td class="ok">self</td></tr>
+        <tr><td class="u-cell">/crystals</td><td class="ok">200</td><td class="num">30</td><td class="num bad">103</td><td class="num">50</td><td class="num">145</td><td class="warn">redirect</td></tr>
+        <tr><td class="u-cell">/blog/</td><td class="ok">200</td><td class="num">35</td><td class="num">455</td><td class="num">56</td><td class="num">167</td><td class="ok">self</td></tr>
+        <tr><td class="u-cell">/blog/western-vs-vedic-astrology(-hi/-or)</td><td class="warn">308 &rarr; 200</td><td class="num">54–70</td><td class="num">2090–2497</td><td class="num warn">68–75</td><td class="num">149–158</td><td class="warn">redirect</td></tr>
+        <tr><td class="u-cell">/blog/mesha-sankranti.html</td><td class="warn">308 &rarr; 200</td><td class="num">65</td><td class="num">3289</td><td class="num warn">73</td><td class="num">159</td><td class="warn">redirect</td></tr>
+        <tr><td class="u-cell">/blog/mesha-sankranti-hi.html</td><td class="warn">308 &rarr; 200</td><td class="num">91</td><td class="num">3503</td><td class="num warn">90</td><td class="num">159</td><td class="bad">wrong page</td></tr>
+        <tr><td class="u-cell">/blog/mesha-sankranti-or.html</td><td class="warn">308 &rarr; 200</td><td class="num">71</td><td class="num">1645</td><td class="num">63</td><td class="num">168</td><td class="warn">redirect</td></tr>
+        <tr><td class="u-cell">/tarot.html</td><td class="bad">404</td><td class="num">2</td><td class="num">—</td><td class="num">—</td><td class="num">—</td><td class="bad">none</td></tr>
+        <tr><td class="u-cell">/kundali.html</td><td class="bad">404</td><td class="num">2</td><td class="num">—</td><td class="num">—</td><td class="num">—</td><td class="bad">none</td></tr>
+        <tr><td class="u-cell">/blog/sade-sati(-hi/-or)</td><td class="warn">308 &rarr; 200</td><td class="num">65–83</td><td class="num">2171–2755</td><td class="num bad">83–99</td><td class="num">189–201</td><td class="warn">redirect</td></tr>
+        <tr><td class="u-cell">/numerology</td><td class="ok">200</td><td class="num">80</td><td class="num bad">222</td><td class="num">60</td><td class="num">154</td><td class="warn">redirect</td></tr>
+        <tr><td class="u-cell">/blog/free-kundli-online(-hi/-or)</td><td class="warn">308 &rarr; 200</td><td class="num">42–48</td><td class="num">682–1089</td><td class="num">62–72</td><td class="num">150–168</td><td class="warn">redirect</td></tr>
+        <tr><td class="u-cell">/blog/mangal-dosha-manglik.html</td><td class="warn">308 &rarr; 200</td><td class="num">42</td><td class="num">1003</td><td class="num">55</td><td class="num">184</td><td class="bad">wrong page</td></tr>
+        <tr><td class="u-cell">/blog/mangal-dosha-manglik-hi/-or</td><td class="warn">308 &rarr; 200</td><td class="num">46–48</td><td class="num">600–881</td><td class="num">51–54</td><td class="num">146–180</td><td class="warn">redirect</td></tr>
+        <tr><td class="u-cell">/blog/tarot-vs-astrology.html</td><td class="warn">308 &rarr; 200</td><td class="num">41</td><td class="num">681</td><td class="num">51</td><td class="num bad">13</td><td class="warn">redirect</td></tr>
+        <tr><td class="u-cell">/blog/tarot-vs-astrology-hi/-or</td><td class="warn">308 &rarr; 200</td><td class="num">46–48</td><td class="num">594–833</td><td class="num">46–50</td><td class="num">109–181</td><td class="warn">redirect</td></tr>
+        <tr><td class="u-cell">/nakshatra_explorer_v2.html</td><td class="warn">308 &rarr; 200</td><td class="num">48</td><td class="num bad">180</td><td class="num">50</td><td class="num">138</td><td class="warn">redirect</td></tr>
+        <tr><td class="u-cell">/privacy.html</td><td class="warn">308 &rarr; 200</td><td class="num">20</td><td class="num">1975</td><td class="num">22</td><td class="num bad">0</td><td class="warn">redirect</td></tr>
+        <tr><td class="u-cell">/refund-policy.html</td><td class="warn">308 &rarr; 200</td><td class="num">6</td><td class="num">437</td><td class="num">40</td><td class="num bad">0</td><td class="warn">redirect</td></tr>
+        <tr><td class="u-cell">/blog/guru-purnima(-hi/-or)</td><td class="warn">308 &rarr; 200</td><td class="num">46–56</td><td class="num">1275–1785</td><td class="num warn">62–71</td><td class="num">134–153</td><td class="warn">redirect</td></tr>
+        <tr><td class="u-cell">/blog/shani-remedies-blog.html</td><td class="warn">308 &rarr; 200</td><td class="num">58</td><td class="num">3675</td><td class="num">58</td><td class="num">139</td><td class="bad">none</td></tr>
+        <tr><td class="u-cell">/crystals/shani-saturn-bracelet.html</td><td class="warn">308 &rarr; 200</td><td class="num">16</td><td class="num">306</td><td class="num warn">66</td><td class="num">262</td><td class="warn">redirect</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section>
+  <h2>What is already working</h2>
+  <p class="sec-note">Worth protecting while the fixes above go in.</p>
+  <ul class="works">
+    <li><b>Fast origin.</b> Time to first byte 65–363&nbsp;ms across every page, Brotli on, Cloudflare in front.</li>
+    <li><b>Clean URL canonicalisation.</b> <code>www</code> &rarr; apex 301, consistent 308s, real 404 status codes rather than soft 200s.</li>
+    <li><b>The <code>/live-darshan/</code> cluster is the best work on the site.</b> <code>BreadcrumbList</code> + <code>PlaceOfWorship</code> + <code>WebPage</code> schema on all 14 temple pages, WebP hero and card images at sensible sizes, a working live-status API.</li>
+    <li><b>Alt text is near-complete.</b> 136 of 137 images have an <code>alt</code> attribute, written in the right language on the Hindi and Odia posts.</li>
+    <li><b>Security headers are thoughtful.</b> <code>Permissions-Policy</code>, <code>Referrer-Policy</code>, <code>X-Content-Type-Options</code>, <code>X-Frame-Options</code> and <code>Cross-Origin-Opener-Policy</code> all set, with a specific CSP ready to enforce.</li>
+    <li><b>A real multilingual strategy.</b> Seven articles in English, Hindi and Odia with the right <code>lang</code> attribute and the Noto Sans Oriya face loaded — the structure is right, the tags just need cleaning up.</li>
+    <li><b>Mobile layout holds.</b> Viewport meta on every page, no horizontal overflow anywhere except 2&nbsp;px on one page.</li>
+    <li><b>Analytics coverage.</b> <code>G-VMKLQJ64RV</code> on 48 of 49 pages.</li>
+    <li><b>Honest 404 page.</b> Correct status code, branded, with a route home.</li>
+    <li><b>Structured data where it exists is rich.</b> The homepage carries <code>ProfessionalService</code>, <code>Person</code>, <code>FAQPage</code>, <code>HowTo</code>, <code>WebSite</code> and <code>Blog</code>, all valid.</li>
+  </ul>
+</section>
+
+<footer>
+  <p><b>How this was checked.</b> All 49 sitemap URLs fetched over HTTPS and parsed for titles, descriptions, canonicals, hreflang, headings, images and JSON-LD. Every internal link and every referenced asset status-checked — 55 link targets and 135 assets. Eleven representative pages rendered in headless Chromium at a 390&nbsp;px mobile viewport for console errors, failed requests, transferred bytes, tap-target size, text size and form labelling. JSON-LD validated by parsing.</p>
+  <p><b>Two limits on the numbers.</b></p>
+  <ul>
+    <li>The crawler could not reach third-party hosts — Google Tag Manager, Cloudflare Insights and <code>jyogi-api.onrender.com</code> were blocked at the network. Real-world page weight and script execution are therefore <em>higher</em> than the figures above, not lower. The image byte counts, which are the ones that matter here, are served from <code>jyogi.in</code> and are accurate.</li>
+    <li>Largest Contentful Paint did not register in the headless run, so no Core Web Vitals figure is quoted. Take those from field data in Search Console rather than from this audit.</li>
+  </ul>
+</footer>
+
+</div>
+</body>
+</html>
