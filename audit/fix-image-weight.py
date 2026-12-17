@@ -24,8 +24,9 @@ Safety
   - Leaves /live-darshan/ alone: those are already WebP at sensible widths.
   - Leaves the logo, favicons and anything under 60 KB alone.
 
-Needs one of: Pillow (pip3 install pillow), cwebp (brew install webp),
-or ImageMagick (brew install imagemagick).
+Needs one WebP encoder: Pillow (pip3 install pillow), cwebp (brew install webp),
+or ImageMagick (brew install imagemagick). Nothing else -- pixel dimensions are
+read straight out of the file headers, so ImageMagick's `identify` is not required.
 """
 
 import io, os, re, sys, shutil, subprocess, posixpath
@@ -68,15 +69,85 @@ if ENCODER is None:
             ENCODER = name
             break
 
+def _dims_from_header(path):
+    """Read pixel dimensions straight out of the file header. No dependencies."""
+    try:
+        with open(path, "rb") as fh:
+            head = fh.read(32)
+            # PNG
+            if head[:8] == b"\x89PNG\r\n\x1a\n":
+                return (int.from_bytes(head[16:20], "big"), int.from_bytes(head[20:24], "big"))
+            # GIF
+            if head[:4] == b"GIF8":
+                return (int.from_bytes(head[6:8], "little"), int.from_bytes(head[8:10], "little"))
+            # WebP
+            if head[:4] == b"RIFF" and head[8:12] == b"WEBP":
+                fh.seek(12)
+                chunk = fh.read(8)
+                tag = chunk[:4]
+                data = fh.read(int.from_bytes(chunk[4:8], "little"))
+                if tag == b"VP8X":
+                    return (int.from_bytes(data[4:7], "little") + 1,
+                            int.from_bytes(data[7:10], "little") + 1)
+                if tag == b"VP8 ":
+                    return (int.from_bytes(data[6:8], "little") & 0x3FFF,
+                            int.from_bytes(data[8:10], "little") & 0x3FFF)
+                if tag == b"VP8L":
+                    b = int.from_bytes(data[1:5], "little")
+                    return ((b & 0x3FFF) + 1, ((b >> 14) & 0x3FFF) + 1)
+                return None
+            # JPEG
+            if head[:2] == b"\xff\xd8":
+                fh.seek(2)
+                while True:
+                    b = fh.read(1)
+                    if not b:
+                        return None
+                    if b != b"\xff":
+                        continue
+                    while b == b"\xff":
+                        b = fh.read(1)
+                    marker = b[0]
+                    if marker in (0xD8, 0x01) or 0xD0 <= marker <= 0xD7:
+                        continue
+                    seg = fh.read(2)
+                    if len(seg) < 2:
+                        return None
+                    length = int.from_bytes(seg, "big")
+                    if marker in (0xC0, 0xC1, 0xC2, 0xC3, 0xC5, 0xC6, 0xC7,
+                                  0xC9, 0xCA, 0xCB, 0xCD, 0xCE, 0xCF):
+                        d = fh.read(5)
+                        return (int.from_bytes(d[3:5], "big"), int.from_bytes(d[1:3], "big"))
+                    fh.seek(length - 2, 1)
+    except Exception:
+        return None
+    return None
+
+
 def dimensions(path):
     if ENCODER == "pillow":
-        with Image.open(path) as im:
-            return im.size
-    out = subprocess.run(["identify", "-format", "%w %h", path],
-                         capture_output=True, text=True)
-    if out.returncode == 0:
-        w, h = out.stdout.split()[:2]
-        return int(w), int(h)
+        try:
+            with Image.open(path) as im:
+                return im.size
+        except Exception:
+            pass
+    d = _dims_from_header(path)
+    if d and d[0] and d[1]:
+        return d
+    # macOS built-in, then ImageMagick, if either happens to be there
+    for cmd, parse in (
+        (["sips", "-g", "pixelWidth", "-g", "pixelHeight", path],
+         lambda o: (int(re.search(r"pixelWidth:\s*(\d+)", o).group(1)),
+                    int(re.search(r"pixelHeight:\s*(\d+)", o).group(1)))),
+        (["identify", "-format", "%w %h", path],
+         lambda o: tuple(int(x) for x in o.split()[:2])),
+    ):
+        try:
+            out = subprocess.run(cmd, capture_output=True, text=True)
+            if out.returncode == 0:
+                return parse(out.stdout)
+        except (FileNotFoundError, AttributeError, ValueError, IndexError):
+            continue
     return None
 
 def encode(src, dst, width):
