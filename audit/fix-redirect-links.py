@@ -31,7 +31,7 @@ APPLY = "--apply" in sys.argv
 ROOT = os.getcwd()
 SKIP_DIRS = {".git", "node_modules", ".wrangler", "audit", ".vscode", "dist", "build"}
 
-stats = {"files": 0, "abs": 0, "href": 0, "jsurl": 0, "script": 0}
+stats = {"files": 0, "abs": 0, "href": 0, "jsurl": 0, "script": 0, "slash": 0}
 unresolved = []       # (file, raw href, resolved path) where the target is missing
 skipped_admin = 0
 
@@ -101,6 +101,11 @@ def rewrite_anchors(text, rel_file):
             return m.group(0)          # handled by rewrite_absolute
         path, suffix = split_suffix(raw)
         if not path.lower().endswith(".html"):
+            # /blog -> /blog/ : a directory index linked without its trailing slash
+            cand = path if path.startswith("/") else posixpath.normpath(posixpath.join(base_dir, path))
+            if needs_slash(cand):
+                stats["slash"] += 1
+                return f"{pre}{quote}{cand}/{suffix}{quote}{post}"
             return m.group(0)
         target = path if path.startswith("/") else posixpath.normpath(posixpath.join(base_dir, path))
         if not target.startswith("/"):
@@ -134,6 +139,28 @@ def rewrite_js_urls(text, rel_file):
         return f"{quote}{served(path)}{quote}"
 
     return re.sub(r"([\"'])(/[A-Za-z0-9_\-./]+\.html)\1", sub, text)
+
+
+def needs_slash(url_path):
+    """True for /blog -> /blog/ : a directory index linked without its trailing slash."""
+    if not url_path.startswith("/") or url_path.endswith("/"):
+        return False
+    if re.search(r"\.[A-Za-z0-9]{2,5}$", url_path):
+        return False
+    rel = url_path.lstrip("/")
+    return os.path.isfile(os.path.join(ROOT, rel, "index.html")) \
+        and not os.path.isfile(os.path.join(ROOT, rel + ".html"))
+
+
+def rewrite_dir_slashes(text, rel_file):
+    """https://jyogi.in/blog -> https://jyogi.in/blog/  (a redirect hop that is not a .html one)"""
+    def sub(m):
+        path = m.group(1)
+        if path.startswith("/admin/") or not needs_slash(path):
+            return m.group(0)
+        stats["slash"] += 1
+        return "https://jyogi.in" + path + "/"
+    return re.sub(r"https://jyogi\.in(/[A-Za-z0-9_\-/.]*[A-Za-z0-9_\-])(?=[\"'\s<>)\]#?]|$)", sub, text)
 
 
 LANG_SCRIPT_B_OLD = """  if (!file || file.indexOf('.html') === -1) return;
@@ -199,6 +226,7 @@ def process(rel_file):
     if rel_file.endswith(".html"):
         out = rewrite_lang_scripts(out, rel_file)
         out = rewrite_absolute(out, rel_file)
+        out = rewrite_dir_slashes(out, rel_file)
         out = rewrite_anchors(out, rel_file)
         out = rewrite_js_urls(out, rel_file)
     elif rel_file.replace(os.sep, "/") == "crystals_data.js":
@@ -234,6 +262,7 @@ print("\n" + "─" * 62)
 print(f"  absolute jyogi.in URLs rewritten : {stats['abs']}")
 print(f"  <a href> links rewritten         : {stats['href']}")
 print(f"  JS URL strings rewritten         : {stats['jsurl']}")
+print(f"  directory links given a slash    : {stats['slash']}")
 print(f"  language/theme scripts repaired  : {stats['script']}")
 print(f"  files touched                    : {stats['files']}")
 if skipped_admin:
