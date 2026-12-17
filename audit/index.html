@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Jyogi.in site audit</title>
-<meta name="claude:search" content="A technical audit of the jyogi.in website, covering all 49 sitemap URLs plus assets. Lists 29 findings grouped by severity — critical, high, medium and low — each with the exact URL, the evidence found, and the fix. Includes a summary scoreboard, a per-page crawl table, a list of what already works well, and notes on how the crawl was run. Reads like an SEO and performance audit report or site health scorecard.">
+<meta name="claude:search" content="A technical audit of the jyogi.in website, covering all 49 sitemap URLs plus assets. Lists 30 findings grouped by severity — critical, high, medium and low — each with the exact URL, the evidence found, and the fix. Includes a summary scoreboard, a per-page crawl table, a list of what already works well, and notes on how the crawl was run. Reads like an SEO and performance audit report or site health scorecard.">
 <link href="https://fonts.googleapis.com/css2?family=Spectral:ital,wght@0,500;0,600;1,500&family=Public+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
   :root{
@@ -192,7 +192,7 @@
 <section aria-label="Summary">
   <div class="tiles">
     <div class="tile t-crit"><span class="n">5</span><span class="l">Critical</span><span class="s">Pages search engines cannot index correctly</span></div>
-    <div class="tile t-high"><span class="n">9</span><span class="l">High</span><span class="s">A dead button, broken references, page weight</span></div>
+    <div class="tile t-high"><span class="n">10</span><span class="l">High</span><span class="s">A dead button, broken references, page weight</span></div>
     <div class="tile t-med"><span class="n">9</span><span class="l">Medium</span><span class="s">Metadata, schema, caching, headers</span></div>
     <div class="tile t-low"><span class="n">6</span><span class="l">Low</span><span class="s">Accessibility and polish</span></div>
   </div>
@@ -275,7 +275,7 @@
 </section>
 
 <section>
-  <h2>High <span class="count">9 findings</span></h2>
+  <h2>High <span class="count">10 findings</span></h2>
   <p class="sec-note">Broken references visitors will hit, and page weight that costs rankings and conversions.</p>
 
   <article class="find">
@@ -318,6 +318,24 @@
       <p>That test never passes, so the function returns immediately. The theme-toggle setup sits <em>below</em> it inside the same closure, so <strong>clicking the dark/light button does nothing</strong> and no language pill is marked as current. On <code>/blog/mangal-dosha-manglik-or</code> the click leaves <code>&lt;body&gt;</code> unchanged.</p>
       <p><strong>On the remaining blog pages</strong> the toggle works, but the active language is chosen with <code>file.indexOf('-hi.html')</code>, which cannot match an extensionless path. So <code>/blog/sade-sati-hi</code> highlights <strong>EN</strong> while showing Hindi.</p>
       <div class="fix"><b>Fix</b> Strip any <code>.html</code> first, then test the stem: <code>var stem = file.replace(/\.html$/,'');</code> and match <code>/-hi$/</code> and <code>/-or$/</code> against that. Build the switch targets from the stem too. Written this way both scripts work on extensionless and <code>.html</code> URLs, so nothing breaks if the serving rule ever changes back.</div>
+    </div>
+  </article>
+
+  <article class="find">
+    <div class="find-head s-high"><span class="find-id">H10</span><h3 class="find-title">A broken duplicate of the Guru Purnima article is live and marked indexable</h3></div>
+    <div class="find-body">
+      <p><code>https://jyogi.in/blog/guru-purnima_en copy</code> returns <strong>200 OK</strong>. It is a stale copy of the Guru Purnima post, and every one of its five illustrations is a 404:</p>
+      <ul>
+        <li><code>/image/blog/guru-purnima-hero.jpg</code></li>
+        <li><code>/image/blog/guru-purnima-paduka.jpg</code></li>
+        <li><code>/image/blog/guru-purnima-vyasa.jpg</code></li>
+        <li><code>/image/blog/guru-purnima-mantra.jpg</code></li>
+        <li><code>/image/blog/guru-purnima-devotion.jpg</code></li>
+      </ul>
+      <p>It carries <code>&lt;meta name="robots" content="index,follow"&gt;</code> and the same <code>&lt;title&gt;</code> as the real article, so it is offered to search engines as a competing copy. Its <code>rel=canonical</code> names <code>https://jyogi.in/blog/guru-purnima.html</code>, which is itself a 308 redirect — a canonical pointing at a redirect is a weaker signal than one pointing at the final URL.</p>
+      <p>Anyone reaching it sees a complete article with five empty image frames.</p>
+      <div class="fix"><b>Fix</b> Take the file out of the deploy. Failing that, add <code>&lt;meta name="robots" content="noindex,nofollow"&gt;</code> and repoint its canonical at <code>/blog/guru-purnima</code> without the extension. Removing it outright clears the index faster than <code>noindex</code> does.</div>
+      <div class="fix"><b>How this was found</b> Not by the crawl. Nothing on the site links to this page and it is absent from the sitemap, so neither the sitemap sweep nor the link graph could reach it. It surfaced only when a check of the local site folder listed the filename, and was then confirmed against the live URL. The same blind spot applies to any other unlinked file in the deploy — worth a direct listing of the folder rather than a crawl.</div>
     </div>
   </article>
 
@@ -607,6 +625,7 @@
 
 <footer>
   <p><b>How this was checked.</b> All 49 sitemap URLs fetched over HTTPS and parsed for titles, descriptions, canonicals, hreflang, headings, images and JSON-LD. Every internal link and every referenced asset status-checked — 55 link targets and 135 assets, with markup inside HTML comments excluded. Eleven representative pages rendered in headless Chromium at a 390&nbsp;px mobile viewport for console errors, failed requests, transferred bytes, tap-target size, text size and form labelling, and three of them driven in a browser to test the theme toggle and language switcher. JSON-LD validated by parsing.</p>
+  <p><b>What a crawl cannot see.</b> This method reaches a page only if the sitemap lists it or something links to it. An unlinked file sitting in the deploy is invisible to it, however broken — H10 is one such page, found later from a listing of the site folder rather than from the crawl. Treat the findings here as complete for the linked site, and assume nothing about files the deploy carries but never references.</p>
   <p><b>Two limits on the numbers.</b></p>
   <ul>
     <li>The crawler could not reach third-party hosts — Google Tag Manager, Cloudflare Insights and <code>jyogi-api.onrender.com</code> were blocked at the network. Real-world page weight and script execution are therefore <em>higher</em> than the figures above, not lower. The image byte counts, which are the ones that matter here, are served from <code>jyogi.in</code> and are accurate.</li>

@@ -82,3 +82,40 @@ Each previews by default and writes only with `--apply`. All are idempotent.
 - M1  `/sessions` meta description is the five characters "Jyogi"
 - M3  invalid JSON-LD on `/blog/sade-sati` kills its FAQ rich result
 - M9  no HSTS; the CSP is still report-only
+
+## Added 17 Dec, after the image pass ran
+
+**H10 — a broken duplicate is live.** `https://jyogi.in/blog/guru-purnima_en copy`
+returns 200, carries `robots="index,follow"`, has the same `<title>` as the real
+Guru Purnima article, canonicalises to `guru-purnima.html` (itself a 308), and all
+five of its images 404. The crawl could not find it: nothing links to it and it is
+not in the sitemap. It surfaced from a listing of the local folder. Added to the
+report as H10, so the report now holds 30 findings, 10 of them High.
+
+**Two new scripts.**
+
+- `verify-images.py` — read-only. Confirms every `src` and `srcset` entry resolves
+  to a file, no `<img>` lost its `alt`, every `srcset` carries `width`/`height`.
+  Skips runtime-built URLs. Expect it to keep reporting the 19 `archive/` and
+  `_reference/` refs; those folders 404 on the live site and no script touches them.
+- `fix-stray-copies.py` — finds stale page copies by name and folder pattern, and
+  never flags a page listed in `sitemap.xml`. Preview by default; `--apply` sets
+  `noindex,nofollow`; `--move ../strays` lifts them out of the deploy and refuses
+  to move a file something still links to unless `--force`.
+
+**Run order that is tested and works** (the image pass must come last, because the
+renames in `fix-broken-links.py` give it four more images to optimise):
+
+    python3 fix-redirect-links.py --apply
+    python3 fix-broken-links.py --apply
+    python3 fix-image-weight.py --apply
+    python3 fix-stray-copies.py          # then --apply or --move
+    python3 verify-images.py
+
+**Confirmed done on the user's folder:** `fix-canonical-hreflang.sh` (all 17 edits
+were already present) and `fix-image-weight.py` (28 sources, 80 variants, 14 files,
+18,640 KB -> 3,823 KB). `fix-redirect-links.py` and `fix-broken-links.py` have NOT
+been run there — the four broken Mesha Sankranti images are still referenced.
+
+**Still not deployed.** Everything above lives only in the local folder. jyogi.in
+serves the original HTML, and the folder is not in git, so there is no rollback.
